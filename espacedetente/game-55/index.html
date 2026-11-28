@@ -17,10 +17,13 @@
     flex: 1;
     display: flex; align-items: center; justify-content: center;
     position: relative;
+    padding-top: 20px;
   }
+  
+  /* Cercle de l'avatar */
   #avatar-container {
     position: relative;
-    width: 300px; height: 300px;
+    width: 280px; height: 280px;
     border-radius: 50%;
     overflow: hidden;
     box-shadow: 0 0 0 4px rgba(255,255,255,0.15), 0 20px 60px rgba(0,0,0,0.6);
@@ -28,6 +31,7 @@
     background: #222;
   }
   
+  /* L'IMAGE - On s'assure que le nom est exact */
   #base-image {
     width: 100%; height: 100%;
     object-fit: cover;
@@ -40,21 +44,20 @@
     transform: scale(1.02);
   }
 
-  /* BOUCHE (Pilotée par le son) */
+  /* LA BOUCHE (Le fond sombre de la bouche) */
   #mouth-overlay {
     position: absolute;
     bottom: 27%; 
     left: 50%;
-    transform: translateX(-50%) scaleY(0.1); /* Fermée par défaut */
-    width: 35px;
-    height: 25px;
-    background: #1a0505; 
+    transform: translateX(-50%) scaleY(0.1); /* Fermée */
+    width: 30px;
+    height: 22px;
+    background: #1a0505; /* Sombre */
     border-radius: 50%;
     z-index: 2;
-    transition: transform 0.05s ease-out;
-    /* Ajout de dents pour le style quand c'est ouvert */
-    border-bottom: 5px solid #c0392b;
-    border-top: 2px solid #fff;
+    transition: transform 0.1s ease-out;
+    border-bottom: 4px solid #c0392b; /* Lèvre */
+    border-top: 1px solid #fff; /* Dents */
   }
 
   /* UI */
@@ -63,18 +66,17 @@
     display: flex; flex-direction: column; align-items: center; gap: 12px;
     z-index: 10; max-height: 55vh; overflow-y: auto;
   }
+  
   #subtitles {
-    min-height: 50px; max-width: 700px; text-align: center;
-    font-size: 16px; color: #e0e0ff; line-height: 1.4;
+    min-height: 40px; max-width: 700px; text-align: center;
+    font-size: 15px; color: #e0e0ff; line-height: 1.4;
     text-shadow: 0 2px 8px rgba(0,0,0,0.9);
-    max-height: 100px; overflow-y: auto;
+    max-height: 80px; overflow-y: auto;
   }
-  #subtitles .user { color: #ffb0c8; font-weight: 600; }
 
-  /* Zone de texte (Textarea pour les longs textes) */
-  #textarea-container { width: 100%; max-width: 700px; display: flex; flex-direction: column; gap: 8px; }
+  #textarea-container { width: 100%; max-width: 600px; display: flex; flex-direction: column; gap: 8px; }
   #text-input {
-    width: 100%; height: 80px; padding: 12px; 
+    width: 100%; height: 70px; padding: 12px; 
     background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);
     border-radius: 12px; color: #fff; font-size: 15px; outline: none;
     resize: none; font-family: inherit;
@@ -85,6 +87,7 @@
     background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);
     color: #fff; padding: 10px 20px; border-radius: 30px;
     cursor: pointer; font-size: 14px; font-weight: bold;
+    transition: 0.2s;
   }
   button:hover { background: rgba(255,255,255,0.25); }
   .primary-btn { background: #ff3366; border-color: #ff3366; }
@@ -98,10 +101,10 @@
 
 <div id="scene">
   <div id="avatar-container">
-    <!-- L'IMAGE -->
-    <img id="base-image" src="1795894656879.jpg" alt="Mon Avatar" />
+    <!-- L'IMAGE : Le nom doit être EXACTEMENT celui sur GitHub -->
+    <img id="base-image" src="1795894656879.jpg" alt="Mon Avatar" onerror="this.style.display='none'" />
     
-    <!-- LA BOUCHE (Qui bouge avec le son) -->
+    <!-- LA BOUCHE ANIMÉE -->
     <div id="mouth-overlay"></div>
   </div>
 </div>
@@ -115,7 +118,7 @@
   </div>
 
   <div id="textarea-container">
-    <textarea id="text-input" placeholder="Colle ici ton texte, un article, un cours... ou importe un fichier .txt"></textarea>
+    <textarea id="text-input" placeholder="Colle ici ton texte, un article, un cours..."></textarea>
   </div>
 
   <div style="display: flex; gap: 8px; flex-wrap: wrap; justify-content: center;">
@@ -127,7 +130,6 @@
   <div id="status">Prêt</div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/wawa-lipsync@0.1.2/dist/wawa-lipsync.min.js"></script>
 <script>
 (function() {
   'use strict';
@@ -142,9 +144,24 @@
   
   function setStatus(m) { statusEl.textContent = m; }
 
-  // --- 1. INITIALISATION DU LIP-SYNC (Wawa) ---
-  // On connecte la bouche à un lecteur audio virtuel
-  var lipsync = new WawaLipsync(mouth, { analyser: null });
+  // --- 1. ANIMATION DE LA BOUCHE ---
+  var isSpeaking = false;
+  var animId = null;
+
+  function animateMouth() {
+    if (!isSpeaking) {
+      mouth.style.transform = 'translateX(-50%) scaleY(0.1)';
+      return;
+    }
+    // Génère une ouverture aléatoire pour simuler la parole
+    var scale = 0.2 + Math.random() * 0.8; // Entre 0.2 et 1.0
+    mouth.style.transform = 'translateX(-50%) scaleY(' + scale + ')';
+    
+    // Vitesse d'animation plus rapide pour un effet naturel
+    setTimeout(function() {
+      if (isSpeaking) requestAnimationFrame(animateMouth);
+    }, 60 + Math.random() * 40);
+  }
 
   // --- 2. GESTION DES VOIX ---
   var filteredVoices = [];
@@ -154,6 +171,8 @@
     if (!('speechSynthesis' in window)) return;
     var all = window.speechSynthesis.getVoices();
     if (!all.length) return;
+    
+    // Priorité aux voix françaises
     var fr = all.filter(function(v) { return v.lang && v.lang.indexOf('fr') === 0; });
     filteredVoices = fr.length ? fr : all;
     
@@ -161,60 +180,58 @@
     filteredVoices.forEach(function(v, i) {
       var opt = document.createElement('option');
       opt.value = String(i);
-      opt.textContent = v.name + ' (' + v.lang + ')';
+      opt.textContent = v.name;
       voiceSelect.appendChild(opt);
     });
     avatarVoice = filteredVoices[0];
+    setStatus('Prêt (Voix chargées)');
   }
   
   if ('speechSynthesis' in window) {
     window.speechSynthesis.onvoiceschanged = loadVoices;
-    setTimeout(loadVoices, 200);
+    setTimeout(loadVoices, 100);
     setTimeout(loadVoices, 1000);
+    setTimeout(loadVoices, 2500); // Force le chargement sur mobile
   }
   
   voiceSelect.addEventListener('change', function() {
     avatarVoice = filteredVoices[parseInt(voiceSelect.value, 10)];
   });
 
-  // --- 3. LE MOTEUR DE LECTURE ---
+  // --- 3. LECTURE DU TEXTE ---
   function speak(text) {
-    if (!('speechSynthesis' in window)) { alert("Ton navigateur ne supporte pas la lecture audio."); return; }
-    window.speechSynthesis.cancel();
+    if (!('speechSynthesis' in window)) { alert("Audio non supporté."); return; }
+    
+    window.speechSynthesis.cancel(); // Stoppe ce qui joue
     
     var u = new SpeechSynthesisUtterance(text);
     u.lang = 'fr-FR';
     u.rate = parseFloat(rateSlider.value);
     if (avatarVoice) u.voice = avatarVoice;
     
-    // Synchronisation de l'animation avec la voix
     u.onstart = function() {
       avatarBox.classList.add('speaking');
-      setStatus('Lecture en cours...');
-      // On demande à la librairie d'animer la bouche
-      lipsync.connect(u); 
+      isSpeaking = true;
+      animateMouth(); // Lance l'animation
+      setStatus('Lecture...');
     };
     
     u.onend = function() {
       avatarBox.classList.remove('speaking');
+      isSpeaking = false;
       setStatus('Terminé');
-      mouth.style.transform = 'translateX(-50%) scaleY(0.1)'; // Ferme la bouche
     };
-    
-    // Affichage des sous-titres mot par mot (approximatif)
-    u.onboundary = function(event) {
-      if (event.name === 'word') {
-        var start = event.charIndex;
-        var length = event.charLength || 10;
-        var word = text.substr(start, length);
-        subtitles.innerHTML = '... <span style="color:#ffb0c8">' + word + '</span> ...';
-      }
+
+    u.onerror = function(e) {
+      console.log("Erreur lecture : ", e);
+      isSpeaking = false;
+      avatarBox.classList.remove('speaking');
     };
     
     window.speechSynthesis.speak(u);
   }
 
-  // --- 4. INTERACTIONS ---
+  // --- 4. BOUTONS ---
   document.getElementById('send-btn').addEventListener('click', function() {
     var txt = textInput.value.trim();
     if (txt) {
@@ -227,19 +244,19 @@
   
   document.getElementById('stop-btn').addEventListener('click', function() {
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    isSpeaking = false;
     avatarBox.classList.remove('speaking');
-    mouth.style.transform = 'translateX(-50%) scaleY(0.1)';
     setStatus('Arrêté');
   });
 
-  // --- 5. IMPORTATION DE FICHIER .TXT ---
+  // --- 5. IMPORT FICHIER .TXT ---
   document.getElementById('file-input').addEventListener('change', function(e) {
     var file = e.target.files[0];
     if (!file) return;
     var reader = new FileReader();
     reader.onload = function(e) {
       textInput.value = e.target.result;
-      setStatus('Fichier chargé : ' + file.name);
+      setStatus('Fichier chargé');
     };
     reader.readAsText(file);
   });
@@ -247,4 +264,4 @@
 })();
 </script>
 </body>
-                       </html>
+</html>
